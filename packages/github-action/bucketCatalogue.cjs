@@ -1,4 +1,5 @@
-const jurisdictions = ["default", "eu", "us", "fedramp", "fedramp-high"];
+// Explorer runs in a commercial Cloudflare account; FedRAMP uses a separate environment.
+const jurisdictions = ["default", "eu", "us"];
 
 async function loadBucketCatalogue(account, token, bindings, request = fetch) {
 	if (!/^[a-f0-9]{32}$/i.test(account) || !token) {
@@ -14,28 +15,8 @@ async function loadBucketCatalogue(account, token, bindings, request = fetch) {
 				headers: { Authorization: `Bearer ${token}`, "cf-r2-jurisdiction": jurisdiction },
 				signal: AbortSignal.timeout(15000),
 			});
-			const raw = await response.text();
-			let page;
-			try {
-				page = JSON.parse(raw);
-			} catch {
-				// The FedRAMP High endpoint rejects commercial accounts with a
-				// plain BadRequest instead of a structured Cloudflare API error.
-				if (jurisdiction === "fedramp-high" && cursors.size === 0 &&
-					response.status === 400 && raw.trim() === "BadRequest") {
-					console.warn("R2 inventory: FedRAMP High is not accessible to this account token");
-					break;
-				}
-				throw new Error(`Invalid R2 inventory response for ${jurisdiction} (HTTP ${response.status})`);
-			}
+			const page = await response.json();
 			if (!response.ok || !page.success || !Array.isArray(page.result?.buckets)) {
-				// FedRAMP is a separately provisioned environment. An explicit
-				// access denial is expected for normal commercial accounts.
-				if (jurisdiction.startsWith("fedramp") && cursors.size === 0 &&
-					page.errors?.some(({ code }) => code === 10003)) {
-					console.warn(`R2 inventory: ${jurisdiction} is not accessible to this account token`);
-					break;
-				}
 				throw new Error(`Could not catalogue R2 jurisdiction ${jurisdiction} (HTTP ${response.status})`);
 			}
 			for (const bucket of page.result.buckets) {
