@@ -1,17 +1,16 @@
 <template>
-  <q-btn dense flat round icon="menu" @click="$emit('toggle')" />
+  <q-btn flat round icon="menu" class="workspace-menu" aria-label="Toggle navigation" @click="$emit('toggle')" />
 
-  <q-toolbar-title style="overflow: unset" class="text-bold">
-    <q-avatar square>
-      <img src="/explorer-logo.svg" alt="R2-Explorer logo">
+  <q-toolbar-title class="workspace-brand">
+    <q-avatar square size="36px" class="workspace-brand-mark">
+      <img src="/explorer-logo.svg" alt="">
     </q-avatar>
-    <span class="text-brand-gradient">R2-Explorer</span>
+    <span>R2-Explorer</span>
   </q-toolbar-title>
-  <q-space />
   <form v-if="mainStore.auth?.type === 'google'" method="post" action="/auth/logout" class="sign-out-form">
-    <q-btn flat type="submit" label="Sign out" class="sign-out-button" />
+    <q-btn flat no-caps type="submit" label="Sign out" class="sign-out-button" />
   </form>
-  <div v-if="mainStore.buckets.length > 1">
+  <div v-if="mainStore.buckets.length > 1" class="workspace-bucket-control">
     <bucket-picker/>
   </div>
 </template>

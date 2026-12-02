@@ -29,6 +29,8 @@ jobs:
         run: pnpm lint
       - name: Build everything
         run: pnpm build
+      - name: Run bucket inventory tests
+        run: node --test packages/github-action/bucketCatalogue.test.cjs
       - name: Run Dashboard Tests
         run: cd packages/dashboard && pnpm test
       - name: Run Worker Tests

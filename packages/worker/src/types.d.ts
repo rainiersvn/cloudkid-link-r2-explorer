@@ -22,6 +22,11 @@ export type R2ExplorerConfig = {
 	showHiddenFiles?: boolean;
 	basicAuth?: BasicAuthType | BasicAuthType[];
 	buckets?: Record<string, BucketConfig>;
+	bucketCatalogue?: {
+		name: string;
+		jurisdiction: string;
+		alias: string | null;
+	}[];
 };
 
 export type ShareMetadata = {

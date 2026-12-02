@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 // @ts-ignore
 const path = require("node:path");
+const { loadBucketCatalogue } = require("./bucketCatalogue.cjs");
 
 const WORKERS_CI = process.env.WORKERS_CI;
 let R2EXPLORER_WORKER_NAME = process.env.R2EXPLORER_WORKER_NAME;
@@ -80,6 +81,7 @@ workers_dev = true
 `;
 }
 
+const bindings = [];
 for (const rawBucket of R2EXPLORER_BUCKETS.split("\n")) {
   const bucket = rawBucket.trim();
   if (!bucket) continue; // skip empty lines
@@ -91,6 +93,7 @@ for (const rawBucket of R2EXPLORER_BUCKETS.split("\n")) {
   }
 
   const [alias, bucketName, jurisdiction] = split;
+	bindings.push({ alias, bucketName, jurisdiction });
 
   wranglerConfig += `
 [[r2_buckets]]
@@ -109,7 +112,11 @@ wranglerConfig += `
 GOOGLE_CLIENT_ID = ${JSON.stringify(process.env.GOOGLE_CLIENT_ID)}
 `;
 
-console.log(wranglerConfig);
+async function writeDeployment() {
+const bucketCatalogue = process.env.R2_CATALOGUE_ACCOUNT_ID
+	? await loadBucketCatalogue(process.env.R2_CATALOGUE_ACCOUNT_ID, CF_API_TOKEN, bindings)
+	: undefined;
+if (bucketCatalogue) console.log(`R2 catalogue: ${bucketCatalogue.length} buckets; ${bucketCatalogue.filter((bucket) => bucket.alias).length} already connected.`);
 fs.writeFileSync(`${baseDir}/wrangler.toml`, wranglerConfig);
 
 if (!fs.existsSync(`${baseDir}/src/`)) {
@@ -124,8 +131,14 @@ const workerEntryImport = path
 const workerSource = `
 import { R2Explorer } from "${workerEntryImport}";
 
-export default R2Explorer({ ...(${R2EXPLORER_CONFIG}), googleOAuth: true });
+export default R2Explorer({ ...(${R2EXPLORER_CONFIG}), googleOAuth: true, bucketCatalogue: ${JSON.stringify(bucketCatalogue)} });
 `;
 
 
 fs.writeFileSync(`${baseDir}/src/index.ts`, workerSource);
+}
+
+writeDeployment().catch((error) => {
+	console.error(error.message);
+	process.exitCode = 1;
+});
