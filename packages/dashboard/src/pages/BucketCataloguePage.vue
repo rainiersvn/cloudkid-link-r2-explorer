@@ -30,7 +30,9 @@ import { useMainStore } from "stores/main-store";
 import { computed } from "vue";
 
 const mainStore = useMainStore();
-const linkedCount = computed(() => mainStore.bucketCatalogue.filter((bucket) => bucket.alias).length);
+const linkedCount = computed(
+	() => mainStore.bucketCatalogue.filter((bucket) => bucket.alias).length,
+);
 </script>
 
 <style scoped>

@@ -79,7 +79,7 @@
           <template v-slot:body-cell-name="prop">
             <q-td :props="prop"><div class="workspace-file-name">
               <q-icon :name="prop.row.icon" size="sm" :color="prop.row.color" class="q-mr-xs" />
-              <span>{{ prop.row.name }}</span></div></q-td>
+              <span :title="prop.row.name">{{ prop.row.name }}</span></div></q-td>
           </template>
 
           <template v-slot:body-cell="prop">
@@ -181,6 +181,8 @@ export default defineComponent({
 				name: "lastModified",
 				required: true,
 				label: "Last Modified",
+				classes: "workspace-column-modified",
+				headerClasses: "workspace-column-modified",
 				align: "left",
 				field: "lastModified",
 				sortable: true,
@@ -263,7 +265,7 @@ export default defineComponent({
 	},
 	methods: {
 		pageStyle(offset) {
-			return { '--workspace-page-offset': offset + 'px' };
+			return { "--workspace-page-offset": `${offset}px` };
 		},
 		openRowClick: function (evt, row, index) {
 			evt.preventDefault();
