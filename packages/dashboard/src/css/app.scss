@@ -130,12 +130,21 @@ body.body--dark {
   font: 600 16px/1.2 var(--explorer-sans);
 }
 
-.workspace-brand-mark {
-  flex-shrink: 0;
-  padding: 6px;
-  border: 1px solid var(--explorer-line-strong);
-  border-radius: 10px;
-  background: var(--explorer-selected);
+.workspace-brand-mark.q-avatar {
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 9px;
+}
+
+.workspace-brand-mark .q-avatar__content,
+.workspace-brand-mark img {
+  width: 100%;
+  height: 100%;
+}
+
+.workspace-brand-mark img {
+  display: block;
+  object-fit: contain;
 }
 
 .workspace-bucket-control {

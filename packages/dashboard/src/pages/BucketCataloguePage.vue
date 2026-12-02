@@ -8,7 +8,12 @@
       </p>
       <p v-else>No bucket catalogue is available for this workspace.</p>
     </header>
-    <ul v-if="mainStore.bucketCatalogue.length" class="catalogue-list">
+    <section v-if="mainStore.selectedCatalogueBucket" class="catalogue-selection" aria-label="Selected bucket">
+      <h2>{{ mainStore.selectedCatalogueBucket.label }}</h2>
+      <p>Catalogue only. File access hasn’t been enabled for this bucket.</p>
+      <button type="button" @click="mainStore.catalogueSelection = null">Show all buckets</button>
+    </section>
+    <ul v-else-if="mainStore.bucketCatalogue.length" class="catalogue-list">
       <li v-for="bucket in mainStore.bucketCatalogue" :key="bucket.jurisdiction + ':' + bucket.name">
         <div class="bucket-detail">
           <span class="bucket-name">{{ bucket.name }}</span>
@@ -19,7 +24,7 @@
         <span v-else class="catalogue-only">Catalogue only</span>
       </li>
     </ul>
-    <p v-if="linkedCount < mainStore.bucketCatalogue.length" class="catalogue-note">
+    <p v-if="!mainStore.selectedCatalogueBucket && linkedCount < mainStore.bucketCatalogue.length" class="catalogue-note">
       Catalogue-only buckets are listed here without access to their files.
     </p>
   </q-page>
@@ -50,4 +55,9 @@ const linkedCount = computed(
 .catalogue-list a { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: #e6ccff; text-underline-offset: .2em; }
 .catalogue-list a:focus-visible { outline: 2px solid #e1c789; outline-offset: 3px; border-radius: 3px; }
 .catalogue-note { margin-top: 1rem; }
+.catalogue-selection { background: #211927; border: 1px solid #50425d; border-radius: 16px; padding: 1.25rem; }
+.catalogue-selection h2 { font-weight: 600; font-size: 1.25rem; line-height: 1.3; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.catalogue-selection p { color: #c7bacf; margin: 0 0 .5rem; }
+.catalogue-selection button { min-height: 44px; border: none; background: transparent; padding: 0; color: #e6ccff; cursor: pointer; text-decoration: underline; }
+.catalogue-selection button:focus-visible { outline: 2px solid #e1c789; outline-offset: 3px; }
 </style>

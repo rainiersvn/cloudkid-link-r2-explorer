@@ -115,4 +115,14 @@ test("catalogues unconnected buckets without exposing a browse action", async ({
 	await expect(privateBucket.getByRole("link")).toHaveCount(0);
 	await page.getByRole("link", { name: "Browse example-connected" }).click();
 	await expect(page).toHaveURL(new RegExp(`/${BUCKET}/files$`));
+
+	await page.locator(".workspace-bucket-control .q-select").click();
+	await page.getByRole("option", { name: /example-private/ }).click();
+	await expect(page.getByRole("heading", { name: "example-private" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Show all buckets" })).toBeVisible();
+	await expect(page).toHaveURL(/\/buckets$/);
+
+	await page.locator(".workspace-bucket-control .q-select").click();
+	await page.getByRole("option", { name: /example-connected/ }).click();
+	await expect(page).toHaveURL(new RegExp(`/${BUCKET}/files$`));
 });
