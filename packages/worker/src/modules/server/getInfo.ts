@@ -10,7 +10,12 @@ export class GetInfo extends OpenAPIRoute {
 	};
 
 	async handle(c: AppContext) {
-		const { basicAuth, buckets: bucketsConfig, ...config } = c.get("config");
+		const {
+			basicAuth,
+			buckets: bucketsConfig,
+			bucketCatalogue,
+			...config
+		} = c.get("config");
 
 		const buckets = [];
 
@@ -23,6 +28,16 @@ export class GetInfo extends OpenAPIRoute {
 			}
 		}
 
+		const bound = new Set(buckets.map(({ name }) => name));
+		const catalogue =
+			c.get("authentication_type") === "google"
+				? bucketCatalogue?.map(({ name, jurisdiction, alias }) => ({
+						name,
+						jurisdiction,
+						alias: alias && bound.has(alias) ? alias : null,
+					}))
+				: undefined;
+
 		return {
 			version: settings.version,
 			config: config,
@@ -33,6 +48,7 @@ export class GetInfo extends OpenAPIRoute {
 					}
 				: undefined,
 			buckets: buckets,
+			...(catalogue && { bucketCatalogue: catalogue }),
 		};
 	}
 }

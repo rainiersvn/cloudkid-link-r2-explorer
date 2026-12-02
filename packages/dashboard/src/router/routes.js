@@ -25,6 +25,11 @@ const routes = [
 				component: HomePage,
 			},
 			{
+				path: "/buckets",
+				name: "bucket-catalogue",
+				component: () => import("pages/BucketCataloguePage.vue"),
+			},
+			{
 				path: "/:bucket/files",
 				name: "files-home",
 				component: FilesFolderPage,

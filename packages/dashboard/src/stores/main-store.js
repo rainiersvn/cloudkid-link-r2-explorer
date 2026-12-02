@@ -13,6 +13,7 @@ export const useMainStore = defineStore("main", {
 
 		// Frontend data
 		buckets: [],
+		bucketCatalogue: [],
 	}),
 	getters: {
 		serverUrl() {
@@ -37,6 +38,7 @@ export const useMainStore = defineStore("main", {
 				this.version = response.data.version;
 				this.showHiddenFiles = response.data.config.showHiddenFiles;
 				this.buckets = response.data.buckets;
+				this.bucketCatalogue = response.data.bucketCatalogue || [];
 
 				const url = new URL(window.location.href);
 				// Strip the router base so the check also works when the app is
@@ -48,10 +50,14 @@ export const useMainStore = defineStore("main", {
 				if (url.searchParams.get("next")) {
 					await router.replace(url.searchParams.get("next"));
 				} else if (path === "/" || path === "/auth/login") {
-					await router.push({
-						name: "files-home",
-						params: { bucket: this.buckets[0].name },
-					});
+					if (this.buckets[0]) {
+						await router.push({
+							name: "files-home",
+							params: { bucket: this.buckets[0].name },
+						});
+					} else {
+						await router.push({ name: "bucket-catalogue" });
+					}
 				}
 
 				return true;

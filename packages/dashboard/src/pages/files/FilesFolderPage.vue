@@ -1,37 +1,48 @@
 <template>
-  <q-page class="">
-    <div class="q-pa-md" ref="pageContainer" @scroll="handleScroll" style="height: 100vh; overflow-y: auto;">
-      <div class="workspace-toolbar flex items-center q-mb-sm">
-        <q-breadcrumbs class="col workspace-breadcrumbs">
-          <q-breadcrumbs-el style="cursor: pointer" v-for="obj in breadcrumbs" :key="obj.name" :label="obj.name" @click="breadcrumbsClick(obj)" />
-        </q-breadcrumbs>
-        <q-input
-          dense
-          outlined
-          v-model="searchQuery"
-          placeholder="Search by prefix..."
-          clearable
-          class="q-mr-sm workspace-search"
-          style="width: 200px"
-          @keyup.enter="handleSearch"
-          @clear="clearSearch"
-        >
-          <template v-slot:prepend>
-            <q-icon name="search" class="cursor-pointer" @click="handleSearch" />
-          </template>
-        </q-input>
-        <q-btn
-          flat
-          dense
-          class="workspace-share-button"
-          icon="link"
-          color="primary"
-          label="Manage Shares"
-          @click="$refs.shareFile.openManageShares()"
-        >
-          <q-tooltip>View and manage all share links</q-tooltip>
-        </q-btn>
-      </div>
+  <q-page :style-fn="pageStyle">
+    <div class="workspace-files-scroll" ref="pageContainer" @scroll="handleScroll">
+      <div class="workspace-files">
+      <header class="workspace-toolbar">
+        <div class="workspace-location">
+          <h1 class="workspace-title">Files</h1>
+          <q-breadcrumbs class="workspace-breadcrumbs" aria-label="Folder path" role="navigation">
+            <q-breadcrumbs-el
+              v-for="(obj, index) in breadcrumbs"
+              :key="obj.path"
+              :label="obj.name"
+              :to="index < breadcrumbs.length - 1 ? breadcrumbRoute(obj) : undefined"
+              :aria-current="index === breadcrumbs.length - 1 ? 'location' : undefined"
+            />
+          </q-breadcrumbs>
+        </div>
+        <div class="workspace-file-tools">
+          <q-input
+            dense
+            outlined
+            v-model="searchQuery"
+            placeholder="Search by prefix..."
+            aria-label="Search files by prefix"
+            clearable
+            class="workspace-search"
+            @keyup.enter="handleSearch"
+            @clear="clearSearch"
+          >
+            <template v-slot:append>
+              <q-btn flat round size="sm" icon="search" aria-label="Search files" @click="handleSearch" />
+            </template>
+          </q-input>
+          <q-btn
+            flat
+            no-caps
+            class="workspace-share-button"
+            icon="link"
+            label="Manage Shares"
+            @click="$refs.shareFile.openManageShares()"
+          >
+            <q-tooltip>View and manage all share links</q-tooltip>
+          </q-btn>
+        </div>
+      </header>
 
       <drag-and-drop ref="uploader">
 
@@ -51,27 +62,24 @@
         >
 
           <template v-slot:loading>
-              <div class="full-width q-my-lg">
-                  <h6 class="flex items-center justify-center">
-                      <q-spinner
-                              color="primary"
-                              size="xl"
-                      />
-                  </h6>
-              </div>
+              <div class="workspace-table-state" role="status">
+                <q-spinner color="primary" size="md" aria-hidden="true" />
+  Loading files…
+</div>
           </template>
 
           <template v-slot:no-data>
-            <div class="full-width q-my-lg" v-if="!loading">
-              <h6 class="flex items-center justify-center"><q-icon name="folder" color="accent" size="lg" />This folder is empty</h6>
-            </div>
+            <div v-if="!loading" class="workspace-table-state" role="status">
+              <q-icon :name="searchQuery ? 'search' : 'folder_open'" size="28px" aria-hidden="true" />
+              <span>{{ searchQuery ? "No matching files" : "This folder is empty" }}</span>
+              <q-btn v-if="searchQuery" flat no-caps label="Clear search" class="workspace-share-button" @click="clearSearch" />
+</div>
           </template>
 
           <template v-slot:body-cell-name="prop">
-            <td class="flex" style="align-items: center">
+            <q-td :props="prop"><div class="workspace-file-name">
               <q-icon :name="prop.row.icon" size="sm" :color="prop.row.color" class="q-mr-xs" />
-              {{prop.row.name}}
-            </td>
+              <span :title="prop.row.name">{{ prop.row.name }}</span></div></q-td>
           </template>
 
           <template v-slot:body-cell="prop">
@@ -88,7 +96,7 @@
 
           <template v-slot:body-cell-options="prop">
             <td class="text-right">
-              <q-btn round flat icon="more_vert" size="sm">
+              <q-btn round flat icon="more_vert" size="sm" class="workspace-row-menu" :aria-label="'Options for ' + prop.row.name">
                 <q-menu>
                   <FileContextMenu :prop="prop" @openObject="openObject" @deleteObject="$refs.options.deleteObject" @renameObject="$refs.options.renameObject" @duplicateObject="$refs.options.duplicateObject" @updateMetadataObject="$refs.options.updateMetadataObject" @createShareLink="$refs.shareFile.openCreateShare" />
                 </q-menu>
@@ -107,6 +115,7 @@
         </div>
 
       </drag-and-drop>
+      </div>
 
     </div>
   </q-page>
@@ -172,6 +181,8 @@ export default defineComponent({
 				name: "lastModified",
 				required: true,
 				label: "Last Modified",
+				classes: "workspace-column-modified",
+				headerClasses: "workspace-column-modified",
 				align: "left",
 				field: "lastModified",
 				sortable: true,
@@ -253,6 +264,9 @@ export default defineComponent({
 		},
 	},
 	methods: {
+		pageStyle(offset) {
+			return { "--workspace-page-offset": `${offset}px` };
+		},
 		openRowClick: function (evt, row, index) {
 			evt.preventDefault();
 			this.openObject(row);
@@ -261,11 +275,11 @@ export default defineComponent({
 			evt.preventDefault();
 			this.$bus.emit("openFileDetails", row);
 		},
-		breadcrumbsClick: function (obj) {
-			this.$router.push({
+		breadcrumbRoute: function (obj) {
+			return {
 				name: "files-folder",
 				params: { bucket: this.selectedBucket, folder: encode(obj.path) },
-			});
+			};
 		},
 		rowClick: function (evt, row) {
 			if (row.type === "folder") {

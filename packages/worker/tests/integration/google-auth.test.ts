@@ -11,7 +11,13 @@ const bindings = {
 	GOOGLE_ALLOWED_EMAILS: "member@example.com",
 	SESSION_SECRET: "a-test-only-secret-of-at-least-32-bytes",
 };
-const app = createTestApp({ googleOAuth: true });
+const app = createTestApp({
+	googleOAuth: true,
+	bucketCatalogue: [
+		{ name: "example-connected", jurisdiction: "default", alias: "MY_TEST_BUCKET_1" },
+		{ name: "example-private", jurisdiction: "eu", alias: "NOT_BOUND" },
+	],
+});
 function request(path: string, init?: RequestInit, overrides = {}) {
 	return app.fetch(
 		new Request(origin + path, init),
@@ -97,7 +103,18 @@ it("exchanges a PKCE code, checks the roster and issues a scoped session", async
 			.find((value) => value.startsWith("__Host-r2_session=")) || "";
 	expect(cookie).toContain("HttpOnly");
 	const headers = { cookie: cookie.split(";")[0] || "" };
-	expect((await request("/api/server/config", { headers })).status).toBe(200);
+	const signedInConfig = await request("/api/server/config", { headers });
+	expect(signedInConfig.status).toBe(200);
+	expect(signedInConfig.headers.get("cache-control")).toBe("private, no-store");
+	expect(await signedInConfig.json()).toMatchObject({
+		bucketCatalogue: [
+			{ name: "example-connected", jurisdiction: "default", alias: "MY_TEST_BUCKET_1" },
+			{ name: "example-private", jurisdiction: "eu", alias: null },
+		],
+	});
+	const anonymousConfig = await request("/api/server/config");
+	expect(anonymousConfig.status).toBe(401);
+	expect(await anonymousConfig.text()).not.toContain("example-private");
 	expect(
 		(
 			await request(

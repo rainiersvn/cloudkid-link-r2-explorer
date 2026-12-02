@@ -1,8 +1,8 @@
 <template>
-  <div class="q-pa-md" style="height: 100%">
-    <div class="flex column" style="height: 100%">
-      <q-btn v-if="mainStore.apiReadonly" color="red" stack class="q-mb-lg" label="Read only" />
-      <q-btn v-else icon="add" stack class="btn-cta nav-create q-mb-lg" label="New">
+  <nav aria-label="Workspace" class="workspace-nav">
+    <div class="workspace-nav-items">
+      <div v-if="mainStore.apiReadonly" class="nav-readonly"><q-icon name="lock" aria-hidden="true" /> Read only</div>
+      <q-btn v-else-if="$route.params.bucket" unelevated no-caps icon="add" class="btn-cta nav-create" label="New">
         <q-menu>
           <q-list>
             <q-item clickable v-close-popup @click="$refs.createFile.open()">
@@ -43,19 +43,23 @@
         </q-menu>
       </q-btn>
 
-      <q-btn class="nav-action q-mb-sm" :class="{ 'nav-action--active': selectedApp === 'files' }" @click="gotoFiles" color="primary" icon="folder_copy" label="Files" stack />
-      <q-btn v-if="mainStore.config && mainStore.config.emailRouting !== false" class="nav-action q-mb-sm" :class="{ 'nav-action--active': selectedApp === 'email' }" @click="gotoEmail" color="primary" icon="email" label="Email" stack />
-
-      <q-btn class="nav-action nav-help q-mt-auto q-mb-0" @click="infoPopup=true" color="secondary" icon="question_mark"
-             label="Info"
-             stack />
+      <q-btn flat no-caps class="nav-action" :disable="!selectedBucket" :class="{ 'nav-action--active': selectedApp === 'files' }"
+             :aria-current="selectedApp === 'files' ? 'page' : undefined" @click="gotoFiles" icon="folder_copy" label="Files" />
+      <q-btn v-if="mainStore.bucketCatalogue?.length" flat no-caps class="nav-action"
+             :class="{ 'nav-action--active': $route.name === 'bucket-catalogue' }"
+             :aria-current="$route.name === 'bucket-catalogue' ? 'page' : undefined"
+             :to="{ name: 'bucket-catalogue' }" icon="storage" label="Buckets" />
+      <q-btn v-if="mainStore.config && mainStore.config.emailRouting !== false" flat no-caps class="nav-action"
+             :class="{ 'nav-action--active': selectedApp === 'email' }"
+             :disable="!selectedBucket" :aria-current="selectedApp === 'email' ? 'page' : undefined" @click="gotoEmail" icon="email" label="Email" />
+      <q-btn flat no-caps class="nav-action nav-help" @click="infoPopup=true" icon="info_outline" label="Info" />
     </div>
-  </div>
+  </nav>
 
   <q-dialog v-model="infoPopup" persistent no-route-dismiss>
     <q-card>
       <q-card-section>
-        <div class="text-h6">🎉 Thank you for using R2-Explorer! 🚀</div>
+        <div class="text-h6">About Explorer</div>
       </q-card-section>
 
       <q-card-section class="q-pt-none">
@@ -135,7 +139,7 @@ export default defineComponent({
 	},
 	computed: {
 		selectedBucket: function () {
-			return this.$route.params.bucket;
+			return this.$route.params.bucket || this.mainStore.buckets[0]?.name;
 		},
 		selectedApp: function () {
 			return this.$route.name?.split("-")[0] || "files";
@@ -168,10 +172,3 @@ export default defineComponent({
 	},
 });
 </script>
-
-<style scoped>
-.q-btn {
-  max-width: 100%;
-  padding: 4px;
-}
-</style>
