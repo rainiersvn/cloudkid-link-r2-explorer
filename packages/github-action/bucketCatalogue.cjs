@@ -14,7 +14,20 @@ async function loadBucketCatalogue(account, token, bindings, request = fetch) {
 				headers: { Authorization: `Bearer ${token}`, "cf-r2-jurisdiction": jurisdiction },
 				signal: AbortSignal.timeout(15000),
 			});
-			const page = await response.json();
+			const raw = await response.text();
+			let page;
+			try {
+				page = JSON.parse(raw);
+			} catch {
+				// The FedRAMP High endpoint rejects commercial accounts with a
+				// plain BadRequest instead of a structured Cloudflare API error.
+				if (jurisdiction === "fedramp-high" && cursors.size === 0 &&
+					response.status === 400 && raw.trim() === "BadRequest") {
+					console.warn("R2 inventory: FedRAMP High is not accessible to this account token");
+					break;
+				}
+				throw new Error(`Invalid R2 inventory response for ${jurisdiction} (HTTP ${response.status})`);
+			}
 			if (!response.ok || !page.success || !Array.isArray(page.result?.buckets)) {
 				// FedRAMP is a separately provisioned environment. An explicit
 				// access denial is expected for normal commercial accounts.
