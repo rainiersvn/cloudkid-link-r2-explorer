@@ -13,7 +13,7 @@ test.describe("App loads", () => {
 		});
 
 		// Sidebar navigation buttons should be visible
-		await expect(page.getByRole("button", { name: "Files" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Files", exact: true })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Info" })).toBeVisible();
 	});
 

@@ -72,7 +72,7 @@ test.describe("Sidebar", () => {
 
 		// Info dialog should show version and config
 		await expect(
-			page.locator("text=Thank you for using R2-Explorer"),
+			page.getByText("About Explorer", { exact: true }),
 		).toBeVisible({ timeout: 5_000 });
 		await expect(page.locator("text=Server Configuration")).toBeVisible();
 	});
@@ -81,13 +81,38 @@ test.describe("Sidebar", () => {
 		await page.goto(`/${BUCKET}/files`);
 		await page.getByRole("button", { name: "Info" }).click();
 		await expect(
-			page.locator("text=Thank you for using R2-Explorer"),
+			page.getByText("About Explorer", { exact: true }),
 		).toBeVisible({ timeout: 5_000 });
 
 		await page.getByRole("button", { name: "OK" }).click();
 
 		await expect(
-			page.locator("text=Thank you for using R2-Explorer"),
+			page.getByText("About Explorer", { exact: true }),
 		).not.toBeVisible({ timeout: 3_000 });
 	});
+});
+
+test("catalogues unconnected buckets without exposing a browse action", async ({ page }) => {
+	await page.route("**/api/server/config", async (route) => {
+		const response = await route.fetch();
+		const config = await response.json();
+		await route.fulfill({
+			response,
+			json: {
+				...config,
+				bucketCatalogue: [
+					{ name: "example-connected", jurisdiction: "default", alias: BUCKET },
+					{ name: "example-private", jurisdiction: "default", alias: null },
+				],
+			},
+		});
+	});
+	await page.goto(`/${BUCKET}/files`);
+	await page.getByRole("link", { name: "Buckets", exact: true }).click();
+	await expect(page.getByRole("heading", { name: "Buckets" })).toBeVisible();
+	const privateBucket = page.getByRole("listitem").filter({ hasText: "example-private" });
+	await expect(privateBucket.getByText("Catalogue only")).toBeVisible();
+	await expect(privateBucket.getByRole("link")).toHaveCount(0);
+	await page.getByRole("link", { name: "Browse example-connected" }).click();
+	await expect(page).toHaveURL(new RegExp(`/${BUCKET}/files$`));
 });
