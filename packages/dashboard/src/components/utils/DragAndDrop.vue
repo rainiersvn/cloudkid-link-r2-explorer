@@ -60,7 +60,7 @@ export default {
 			this.$refs.foldersUploader.click();
 		},
 		dragover(event) {
-			if (this.mainStore.apiReadonly || this.isHover === true) {
+			if (this.mainStore.apiReadonly || this.mainStore.isOwnerReadOnly(this.selectedBucket) || this.isHover === true) {
 				return;
 			}
 
@@ -109,6 +109,7 @@ export default {
 			this.uploadFiles(folders);
 		},
 		async uploadFiles(folders) {
+			if (this.mainStore.isOwnerReadOnly(this.selectedBucket)) return;
 			let totalFiles = 0;
 			let totalSize = 0;
 			const filenames = [];

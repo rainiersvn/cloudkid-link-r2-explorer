@@ -14,7 +14,11 @@ const bindings = {
 const app = createTestApp({
 	googleOAuth: true,
 	bucketCatalogue: [
-		{ name: "example-connected", jurisdiction: "default", alias: "MY_TEST_BUCKET_1" },
+		{
+			name: "example-connected",
+			jurisdiction: "default",
+			alias: "MY_TEST_BUCKET_1",
+		},
 		{ name: "example-private", jurisdiction: "eu", alias: "NOT_BOUND" },
 	],
 });
@@ -108,7 +112,11 @@ it("exchanges a PKCE code, checks the roster and issues a scoped session", async
 	expect(signedInConfig.headers.get("cache-control")).toBe("private, no-store");
 	expect(await signedInConfig.json()).toMatchObject({
 		bucketCatalogue: [
-			{ name: "example-connected", jurisdiction: "default", alias: "MY_TEST_BUCKET_1" },
+			{
+				name: "example-connected",
+				jurisdiction: "default",
+				alias: "MY_TEST_BUCKET_1",
+			},
 			{ name: "example-private", jurisdiction: "eu", alias: null },
 		],
 	});
@@ -132,4 +140,101 @@ it("exchanges a PKCE code, checks the roster and issues a scoped session", async
 		headers: { ...headers, origin },
 	});
 	expect(logout.headers.get("set-cookie")).toContain("Max-Age=0");
+});
+
+it("limits owner bindings to authenticated list, head, and download", async () => {
+	const alias = "OWNER_R2_FIXTURE";
+	const key = btoa("fixture.txt");
+	const privateBucket = env.OWNER_R2_FIXTURE;
+	await privateBucket.put("fixture.txt", "private bytes");
+	await privateBucket.put(
+		".r2-explorer/sharable-links/owner-fixture.json",
+		"{}",
+	);
+	const ownerEmail = "owner@example.com";
+	const overrides = {
+		[alias]: privateBucket,
+		GOOGLE_ALLOWED_EMAILS: `${ownerEmail},member@example.com`,
+		EXPLORER_OWNER_EMAIL: ownerEmail,
+	};
+	async function session(email: string) {
+		const token = await new SignJWT({ email, sub: email })
+			.setProtectedHeader({ alg: "HS256" })
+			.setIssuer(origin)
+			.setAudience("__Host-r2_session")
+			.setExpirationTime("5m")
+			.sign(new TextEncoder().encode(bindings.SESSION_SECRET));
+		return { cookie: `__Host-r2_session=${token}` };
+	}
+	const owner = await session(ownerEmail);
+	const member = await session("member@example.com");
+	const path = `/api/buckets/${alias}`;
+	const send = (
+		url: string,
+		headers: HeadersInit,
+		method = "GET",
+		body?: object,
+	) =>
+		request(
+			url,
+			{
+				headers: {
+					...headers,
+					...(body && { "content-type": "application/json" }),
+				},
+				method,
+				body: body ? JSON.stringify(body) : undefined,
+			},
+			overrides,
+		);
+
+	expect((await send(path, {})).status).toBe(401);
+	expect((await send(path, member)).status).toBe(404);
+	expect((await send(`${path}/${key}`, member)).status).toBe(404);
+	expect(
+		(
+			await request(
+				path,
+				{ headers: owner },
+				{ ...overrides, EXPLORER_OWNER_EMAIL: "" },
+			)
+		).status,
+	).toBe(404);
+	const memberConfig = await send("/api/server/config", member);
+	expect(await memberConfig.text()).not.toContain(alias);
+	const ownerConfig = await send("/api/server/config", owner);
+	expect(await ownerConfig.json()).toMatchObject({
+		buckets: expect.arrayContaining([
+			{ name: alias, readonly: true, publicUrl: null },
+		]),
+	});
+	expect(await (await send(path, owner)).text()).toContain("fixture.txt");
+	expect((await send(`${path}/${key}/head`, owner)).status).toBe(200);
+	const file = await send(`${path}/${key}`, owner);
+	expect(file.headers.get("cache-control")).toBe("private, no-store");
+	expect(await file.text()).toBe("private bytes");
+
+	for (const action of [
+		"upload",
+		"folder",
+		"delete",
+		"move",
+		"copy",
+		"multipart/create",
+		`${key}/share`,
+		key,
+	]) {
+		expect(
+			(await send(`${path}/${action}`, owner, "POST", { key: "fixture.txt" }))
+				.ok,
+		).toBe(false);
+	}
+	expect((await send(`${path}/shares`, owner)).ok).toBe(false);
+	expect((await send("/share/owner-fixture", {})).status).toBe(404);
+	expect(await (await privateBucket.get("fixture.txt"))?.text()).toBe(
+		"private bytes",
+	);
+	expect((await send("/api/buckets/MY_TEST_BUCKET_1", member)).status).toBe(
+		200,
+	);
 });

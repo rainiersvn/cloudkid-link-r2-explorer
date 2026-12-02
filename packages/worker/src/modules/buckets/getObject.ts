@@ -1,6 +1,7 @@
 import { OpenAPIRoute } from "chanfana";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { isOwnerBucket, readBucket } from "../../foundation/owner-buckets";
 import type { AppContext } from "../../types";
 
 export class GetObject extends OpenAPIRoute {
@@ -26,7 +27,7 @@ export class GetObject extends OpenAPIRoute {
 		const data = await this.getValidatedData<typeof this.schema>();
 
 		const bucketName = data.params.bucket;
-		const bucket = c.env[bucketName] as R2Bucket | undefined;
+		const bucket = readBucket(c, bucketName);
 
 		if (!bucket) {
 			throw new HTTPException(500, {
@@ -55,6 +56,8 @@ export class GetObject extends OpenAPIRoute {
 
 		const headers = new Headers();
 		object.writeHttpMetadata(headers);
+		if (isOwnerBucket(bucketName))
+			headers.set("Cache-Control", "private, no-store");
 		headers.set("etag", object.httpEtag);
 		headers.set("content-length", object.size.toString());
 

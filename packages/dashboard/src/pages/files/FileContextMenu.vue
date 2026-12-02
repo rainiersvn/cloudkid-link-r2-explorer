@@ -6,17 +6,17 @@
     <q-item clickable v-close-popup @click="downloadObject" v-if="prop.row.type === 'file'">
       <q-item-section>Download</q-item-section>
     </q-item>
-    <q-item clickable v-close-popup @click="renameObject" v-if="prop.row.type === 'file'">
+    <q-item clickable v-close-popup @click="renameObject" v-if="!ownerOnly && prop.row.type === 'file'">
       <q-item-section>Rename</q-item-section>
     </q-item>
-    <q-item clickable v-close-popup @click="duplicateObject">
+    <q-item clickable v-close-popup @click="duplicateObject" v-if="!ownerOnly">
       <q-item-section>Duplicate</q-item-section>
     </q-item>
-    <q-item clickable v-close-popup @click="updateMetadataObject" v-if="prop.row.type === 'file'">
+    <q-item clickable v-close-popup @click="updateMetadataObject" v-if="!ownerOnly && prop.row.type === 'file'">
       <q-item-section>Update Metadata</q-item-section>
     </q-item>
     <q-separator />
-    <q-item clickable v-close-popup @click="createShareLink" v-if="prop.row.type === 'file'">
+    <q-item clickable v-close-popup @click="createShareLink" v-if="!ownerOnly && prop.row.type === 'file'">
       <q-item-section>
         <q-item-label>Create Share Link</q-item-label>
         <q-item-label caption>Public link with optional password</q-item-label>
@@ -34,8 +34,8 @@
         <q-item-label caption>Direct link via public domain</q-item-label>
       </q-item-section>
     </q-item>
-    <q-separator />
-    <q-item clickable v-close-popup @click="deleteObject">
+    <q-separator v-if="!ownerOnly" />
+    <q-item clickable v-close-popup @click="deleteObject" v-if="!ownerOnly">
       <q-item-section>Delete</q-item-section>
     </q-item>
   </q-list>
@@ -51,6 +51,9 @@ export default {
 		prop: {},
 	},
 	computed: {
+		ownerOnly() {
+			return this.mainStore.isOwnerReadOnly(this.selectedBucket);
+		},
 		selectedBucket: function () {
 			return this.$route.params.bucket;
 		},

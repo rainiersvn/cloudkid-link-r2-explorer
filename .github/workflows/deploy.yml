@@ -42,15 +42,23 @@ jobs:
         working-directory: packages/github-action
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           R2EXPLORER_WORKER_NAME: ${{ vars.R2EXPLORER_WORKER_NAME }}
         run: |
           test -n "$GOOGLE_CLIENT_ID"
-          pnpm exec wrangler secret list | jq -e '[.[].name] as $names | ["GOOGLE_CLIENT_SECRET", "GOOGLE_ALLOWED_EMAILS", "SESSION_SECRET"] - $names | if length == 0 then true else error("Missing Worker secrets: " + join(", ")) end'
+          pnpm exec wrangler secret list | jq -e '[.[].name] as $names | ["GOOGLE_CLIENT_SECRET", "GOOGLE_ALLOWED_EMAILS", "SESSION_SECRET", "EXPLORER_OWNER_EMAIL"] - $names | if length == 0 then true else error("Missing Worker secrets: " + join(", ")) end'
       - name: Deploy
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CF_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: "packages/github-action"
+        working-directory: packages/github-action
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Wrangler's binding summary includes private physical bucket names.
+          if ! pnpm exec wrangler deploy >"$RUNNER_TEMP/explorer-deploy.log" 2>&1; then
+            echo "::error::Explorer deployment failed; check in an authorized Cloudflare session."
+            rm -f "$RUNNER_TEMP/explorer-deploy.log"
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/explorer-deploy.log"
+          echo "Explorer deployment succeeded."

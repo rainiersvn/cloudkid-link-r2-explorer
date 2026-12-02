@@ -44,6 +44,26 @@ describe("FileContextMenu", () => {
 		expect(text).toContain("Create Share Link");
 	});
 
+	it("keeps downloads but hides changes and sharing for owner-only buckets", async () => {
+		const wrapper = await mountWithContext(FileContextMenu, {
+			props: { prop: fileProp },
+			initialRoute: "/my-bucket/files",
+		});
+		useMainStore().buckets = [{ name: "my-bucket", readonly: true }];
+		await wrapper.vm.$nextTick();
+
+		expect(wrapper.text()).toContain("Download");
+		for (const label of [
+			"Rename",
+			"Duplicate",
+			"Update Metadata",
+			"Create Share Link",
+			"Delete",
+		]) {
+			expect(wrapper.text()).not.toContain(label);
+		}
+	});
+
 	it("hides file-only items for a folder", async () => {
 		const wrapper = await mountWithContext(FileContextMenu, {
 			props: { prop: folderProp },

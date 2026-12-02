@@ -37,6 +37,7 @@
             class="workspace-share-button"
             icon="link"
             label="Manage Shares"
+            v-if="!mainStore.isOwnerReadOnly(selectedBucket)"
             @click="$refs.shareFile.openManageShares()"
           >
             <q-tooltip>View and manage all share links</q-tooltip>

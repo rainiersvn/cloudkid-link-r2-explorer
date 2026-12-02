@@ -1,7 +1,7 @@
 <template>
   <nav aria-label="Workspace" class="workspace-nav">
     <div class="workspace-nav-items">
-      <div v-if="mainStore.apiReadonly" class="nav-readonly"><q-icon name="lock" aria-hidden="true" /> Read only</div>
+      <div v-if="mainStore.apiReadonly || mainStore.isOwnerReadOnly(selectedBucket)" class="nav-readonly"><q-icon name="lock" aria-hidden="true" /> Read only</div>
       <q-btn v-else-if="$route.params.bucket" unelevated no-caps icon="add" class="btn-cta nav-create" label="New">
         <q-menu>
           <q-list>
@@ -49,7 +49,7 @@
              :class="{ 'nav-action--active': $route.name === 'bucket-catalogue' }"
              :aria-current="$route.name === 'bucket-catalogue' ? 'page' : undefined"
              :to="{ name: 'bucket-catalogue' }" icon="storage" label="Buckets" />
-      <q-btn v-if="mainStore.config && mainStore.config.emailRouting !== false" flat no-caps class="nav-action"
+      <q-btn v-if="mainStore.config && mainStore.config.emailRouting !== false && !mainStore.isOwnerReadOnly(selectedBucket)" flat no-caps class="nav-action"
              :class="{ 'nav-action--active': selectedApp === 'email' }"
              :disable="!selectedBucket" :aria-current="selectedApp === 'email' ? 'page' : undefined" @click="gotoEmail" icon="email" label="Email" />
       <q-btn flat no-caps class="nav-action nav-help" @click="infoPopup=true" icon="info_outline" label="Info" />

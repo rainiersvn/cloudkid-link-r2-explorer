@@ -9,6 +9,7 @@ import { cors } from "hono/cors";
 import { z } from "zod";
 import { googleAuth } from "./foundation/google-auth";
 import { readOnlyMiddleware } from "./foundation/middlewares/readonly";
+import { isolateOwnerBuckets } from "./foundation/owner-buckets";
 import { settings } from "./foundation/settings";
 import { CopyObject } from "./modules/buckets/copyObject";
 import { CreateFolder } from "./modules/buckets/createFolder";
@@ -62,6 +63,9 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 	const app = new Hono<{ Bindings: AppEnv; Variables: AppVariables }>();
 	app.use("*", async (c, next) => {
 		c.set("config", config);
+		const { ordinary, ownerBuckets } = isolateOwnerBuckets(c.env);
+		c.env = ordinary;
+		c.set("ownerBuckets", ownerBuckets);
 		await next();
 	});
 
@@ -170,7 +174,12 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 			env: AppEnv,
 			context: ExecutionContext,
 		) {
-			await receiveEmail(event, env, context, config);
+			await receiveEmail(
+				event,
+				isolateOwnerBuckets(env).ordinary,
+				context,
+				config,
+			);
 		},
 		async fetch(request: Request, env: unknown, context: ExecutionContext) {
 			return app.fetch(request, env as AppEnv, context);
