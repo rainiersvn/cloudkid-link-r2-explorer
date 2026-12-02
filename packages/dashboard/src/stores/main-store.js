@@ -14,8 +14,39 @@ export const useMainStore = defineStore("main", {
 		// Frontend data
 		buckets: [],
 		bucketCatalogue: [],
+		catalogueSelection: null,
 	}),
 	getters: {
+		bucketOptions(state) {
+			const aliases = new Set(state.buckets.map(({ name }) => name));
+			const options = state.bucketCatalogue.map(
+				({ name, jurisdiction, alias }) => {
+					const connected = alias && aliases.delete(alias);
+					return {
+						value: connected ? alias : `catalogue:${jurisdiction}:${name}`,
+						label: name,
+						alias: connected ? alias : null,
+						caption: connected
+							? alias === name
+								? ""
+								: alias
+							: jurisdiction === "default"
+								? "Catalogue only"
+								: `Catalogue only · ${jurisdiction}`,
+					};
+				},
+			);
+			for (const alias of aliases)
+				options.push({ value: alias, label: alias, alias, caption: "" });
+			return options;
+		},
+		selectedCatalogueBucket() {
+			return (
+				this.bucketOptions.find(
+					(option) => !option.alias && option.value === this.catalogueSelection,
+				) || null
+			);
+		},
 		serverUrl() {
 			return resolveServerUrl({
 				hostname: window.location.hostname,

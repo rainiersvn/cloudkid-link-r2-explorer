@@ -1,21 +1,17 @@
 <template>
-    <q-select :model-value="selectedBucket" @update:model-value="changeBucket" color="primary" label-color="grey-5" stack-label :dense="true" filled
-              :options="mainStore.buckets.map((obj) => obj.name)" label="Bucket" style="min-width: 100px" />
-<!--  <q-select filled :options="mainStore.buckets.map((obj) => obj.name)" label="Bucket" stack-label :dense="true" />-->
-
-<!--  <q-field label="Select Bucket" stack-label label-color="white">-->
-<!--    <template v-slot:control>-->
-<!--      <q-btn-dropdown color="blue" :label="selectedBucket">-->
-<!--        <q-list>-->
-<!--          <q-item v-close-popup clickable @click="changeBucket(bucket.name)" v-for="bucket in mainStore.buckets" :key="bucket.name">-->
-<!--            <q-item-section>-->
-<!--              <q-item-label>{{bucket.name}}</q-item-label>-->
-<!--            </q-item-section>-->
-<!--          </q-item>-->
-<!--        </q-list>-->
-<!--      </q-btn-dropdown>-->
-<!--    </template>-->
-<!--  </q-field>-->
+  <q-select :model-value="selectedBucket" @update:model-value="changeBucket" color="primary"
+            label-color="grey-5" stack-label dense filled emit-value map-options
+            :options="mainStore.bucketOptions" label="Bucket" style="min-width: 100px"
+            popup-content-style="max-height: min(60vh, 420px)">
+    <template #option="scope">
+      <q-item v-bind="scope.itemProps">
+        <q-item-section>
+          <q-item-label class="bucket-option-name">{{ scope.opt.label }}</q-item-label>
+          <q-item-label v-if="scope.opt.caption" caption>{{ scope.opt.caption }}</q-item-label>
+        </q-item-section>
+      </q-item>
+    </template>
+  </q-select>
 </template>
 
 <script>
@@ -25,27 +21,38 @@ import { defineComponent } from "vue";
 export default defineComponent({
 	name: "BucketPicker",
 	methods: {
-		changeBucket: function (bucket) {
-			this.$router.push({
-				name: `${this.selectedApp}-home`,
-				params: { bucket: bucket },
-			});
+		changeBucket(value) {
+			const option = this.mainStore.bucketOptions.find(
+				(entry) => entry.value === value,
+			);
+			if (!option) return;
+
+			if (option.alias) {
+				this.mainStore.catalogueSelection = null;
+				return this.$router.push({
+					name: `${this.selectedApp}-home`,
+					params: { bucket: option.alias },
+				});
+			}
+
+			this.mainStore.catalogueSelection = option.value;
+			return this.$router.push({ name: "bucket-catalogue" });
 		},
 	},
 	computed: {
-		selectedBucket: function () {
-			return this.$route.params.bucket;
+		selectedBucket() {
+			return this.$route.params.bucket || this.mainStore.catalogueSelection;
 		},
-		selectedApp: function () {
-			return this.$route.name?.split("-")[0] || "files";
+		selectedApp() {
+			return this.$route.name?.startsWith("email-") ? "email" : "files";
 		},
 	},
 	setup() {
-		const mainStore = useMainStore();
-
-		return {
-			mainStore,
-		};
+		return { mainStore: useMainStore() };
 	},
 });
 </script>
+
+<style scoped>
+.bucket-option-name { overflow-wrap: anywhere; }
+</style>

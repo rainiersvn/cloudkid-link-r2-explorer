@@ -10,7 +10,7 @@
   <form v-if="mainStore.auth?.type === 'google'" method="post" action="/auth/logout" class="sign-out-form">
     <q-btn flat no-caps type="submit" label="Sign out" class="sign-out-button" />
   </form>
-  <div v-if="mainStore.buckets.length > 1" class="workspace-bucket-control">
+  <div v-if="mainStore.bucketOptions.length > 1" class="workspace-bucket-control">
     <bucket-picker/>
   </div>
 </template>
