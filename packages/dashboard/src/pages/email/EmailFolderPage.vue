@@ -9,6 +9,7 @@
           :columns="columns"
           row-key="name"
           :loading="loading"
+          hide-header
           :hide-pagination="true"
           :rows-per-page-options="[0]"
           :flat="true"
@@ -32,18 +33,11 @@
             </q-td>
           </template>
 
-          <template v-slot:header>
-            <tr class="q-mb-md">
-              <th class="text-left">
-                <q-btn class="btn-cta" icon="refresh" :loading="loading" @click="fetchFiles">
-                  <template v-slot:loading>
-                    <q-spinner
-                      color="dark"
-                    />
-                  </template>
-                </q-btn>
-              </th>
-            </tr>
+          <template v-slot:top>
+            <h1 class="email-toolbar-title q-ma-none">Inbox</h1>
+            <q-space />
+            <q-btn flat no-caps class="workspace-share-button" icon="refresh" label="Reload"
+                   aria-label="Reload emails" :loading="loading" @click="fetchFiles" />
           </template>
 
           <template v-slot:body-cell-sender="prop">
@@ -380,19 +374,14 @@ export default defineComponent({
   text-overflow: ellipsis;
 }
 
-.email-list table, .email-list tbody, .email-list thead {
-  width: 100%;
-  display: block;
+.email-toolbar-title {
+  color: var(--explorer-text);
+  font: 500 22px/1.2 var(--explorer-serif);
 }
 
-.email-list thead {
-  th {
-    border: 0;
-
-     &:hover {
-       border: 0;
-     }
-  }
+.email-list table, .email-list tbody {
+  width: 100%;
+  display: block;
 }
 
 .email-list td {
