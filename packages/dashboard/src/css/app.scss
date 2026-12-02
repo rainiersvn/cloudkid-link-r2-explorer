@@ -432,7 +432,15 @@ body.body--dark {
   .workspace-title { font-size: 30px; }
   .workspace-file-tools { width: 100%; }
   .workspace-search { flex: 1 1 100%; }
-  .workspace-file-name > span { max-width: 45vw; }
+  .workspace-files .workspace-column-modified { display: none; }
+
+  .workspace-file-name > span {
+    display: -webkit-box;
+    max-width: unset;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
