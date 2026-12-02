@@ -60,7 +60,11 @@ export default {
 			this.$refs.foldersUploader.click();
 		},
 		dragover(event) {
-			if (this.mainStore.apiReadonly || this.mainStore.isOwnerReadOnly(this.selectedBucket) || this.isHover === true) {
+			if (
+				this.mainStore.apiReadonly ||
+				this.mainStore.isOwnerReadOnly(this.selectedBucket) ||
+				this.isHover === true
+			) {
 				return;
 			}
 
