@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 // @ts-ignore
 const path = require("node:path");
+const { createHash } = require("node:crypto");
 const { loadBucketCatalogue } = require("./bucketCatalogue.cjs");
 
 const WORKERS_CI = process.env.WORKERS_CI;
@@ -10,6 +11,10 @@ const R2EXPLORER_BUCKETS = process.env.R2EXPLORER_BUCKETS;
 const R2EXPLORER_CONFIG = process.env.R2EXPLORER_CONFIG;
 const R2EXPLORER_DOMAIN = process.env.R2EXPLORER_DOMAIN;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
+const ownerIds = new Set((process.env.EXPLORER_OWNER_BUCKETS || "").trim().split(",").filter(Boolean));
+if ([...ownerIds].some((id) => !/^[a-f0-9]{24}$/.test(id))) {
+	throw new Error("Invalid owner-only R2 bucket identifiers");
+}
 
 // This repo's own worker/dashboard source, built by `pnpm build` before this
 // script runs. Deploying from here (instead of installing the published
@@ -93,6 +98,7 @@ for (const rawBucket of R2EXPLORER_BUCKETS.split("\n")) {
   }
 
   const [alias, bucketName, jurisdiction] = split;
+	if (alias.startsWith("OWNER_R2_")) throw new Error("OWNER_R2_ is a reserved binding prefix");
 	bindings.push({ alias, bucketName, jurisdiction });
 
   wranglerConfig += `
@@ -116,7 +122,21 @@ async function writeDeployment() {
 const bucketCatalogue = process.env.R2_CATALOGUE_ACCOUNT_ID
 	? await loadBucketCatalogue(process.env.R2_CATALOGUE_ACCOUNT_ID, CF_API_TOKEN, bindings)
 	: undefined;
-if (bucketCatalogue) console.log(`R2 catalogue: ${bucketCatalogue.length} buckets; ${bucketCatalogue.filter((bucket) => bucket.alias).length} already connected.`);
+if (bucketCatalogue) {
+	for (const entry of bucketCatalogue) {
+		if (entry.alias) continue;
+		const suffix = createHash("sha256").update(`${entry.jurisdiction}:${entry.name}`).digest("hex").slice(0, 24);
+		if (!ownerIds.has(suffix)) continue;
+		entry.alias = `OWNER_R2_${suffix}`;
+		wranglerConfig += `
+[[r2_buckets]]
+binding = '${entry.alias}'
+bucket_name = '${entry.name}'
+`;
+		if (entry.jurisdiction !== "default") wranglerConfig += `jurisdiction = '${entry.jurisdiction}'\n`;
+	}
+	console.log(`R2 catalogue: ${bucketCatalogue.length} buckets configured.`);
+}
 fs.writeFileSync(`${baseDir}/wrangler.toml`, wranglerConfig);
 
 if (!fs.existsSync(`${baseDir}/src/`)) {

@@ -50,6 +50,7 @@ export type AppEnv = {
 };
 export type AppVariables = {
 	config: R2ExplorerConfig;
+	ownerBuckets?: Record<string, R2Bucket>;
 	authentication_type?: string;
 	authentication_username?: string;
 };

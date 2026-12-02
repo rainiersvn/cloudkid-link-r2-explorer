@@ -17,19 +17,26 @@ export const useMainStore = defineStore("main", {
 		catalogueSelection: null,
 	}),
 	getters: {
+		isOwnerReadOnly: (state) => (alias) =>
+			state.buckets.some(
+				(bucket) => bucket.name === alias && bucket.readonly === true,
+			),
 		bucketOptions(state) {
 			const aliases = new Set(state.buckets.map(({ name }) => name));
 			const options = state.bucketCatalogue.map(
 				({ name, jurisdiction, alias }) => {
 					const connected = alias && aliases.delete(alias);
+					const ownerOnly = connected && this.isOwnerReadOnly(alias);
 					return {
 						value: connected ? alias : `catalogue:${jurisdiction}:${name}`,
 						label: name,
 						alias: connected ? alias : null,
 						caption: connected
-							? alias === name
-								? ""
-								: alias
+							? ownerOnly
+								? "Private / Read only"
+								: alias === name
+									? ""
+									: alias
 							: jurisdiction === "default"
 								? "Catalogue only"
 								: `Catalogue only · ${jurisdiction}`,

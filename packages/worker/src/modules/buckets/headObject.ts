@@ -1,6 +1,7 @@
 import { OpenAPIRoute } from "chanfana";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { readBucket } from "../../foundation/owner-buckets";
 import type { AppContext } from "../../types";
 
 export class HeadObject extends OpenAPIRoute {
@@ -20,7 +21,7 @@ export class HeadObject extends OpenAPIRoute {
 		const data = await this.getValidatedData<typeof this.schema>();
 
 		const bucketName = data.params.bucket;
-		const bucket = c.env[bucketName] as R2Bucket | undefined;
+		const bucket = readBucket(c, bucketName);
 
 		if (!bucket) {
 			throw new HTTPException(500, {

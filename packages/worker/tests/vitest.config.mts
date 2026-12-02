@@ -19,6 +19,7 @@ export default defineWorkersConfig({
 						MY_TEST_BUCKET_1: "MY_TEST_BUCKET_1",
 						MY_TEST_BUCKET_2: "MY_TEST_BUCKET_2",
 						teste: "teste",
+						OWNER_R2_FIXTURE: "OWNER_R2_FIXTURE",
 					},
 					bindings: {
 						NON_R2_BINDING: { type: "var", value: "some_value" }, // For testing non-bucket bindings

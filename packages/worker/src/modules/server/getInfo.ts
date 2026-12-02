@@ -1,4 +1,5 @@
 import { OpenAPIRoute } from "chanfana";
+import { visibleOwnerBuckets } from "../../foundation/owner-buckets";
 import { settings } from "../../foundation/settings";
 import type { AppContext } from "../../types";
 
@@ -27,6 +28,11 @@ export class GetInfo extends OpenAPIRoute {
 				});
 			}
 		}
+
+		for (const name of Object.keys(visibleOwnerBuckets(c))) {
+			buckets.push({ name, publicUrl: null, readonly: true });
+		}
+		c.header("Cache-Control", "private, no-store");
 
 		const bound = new Set(buckets.map(({ name }) => name));
 		const catalogue =
