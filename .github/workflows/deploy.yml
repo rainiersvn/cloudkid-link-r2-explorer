@@ -33,10 +33,12 @@ jobs:
           R2EXPLORER_BUCKETS: ${{ vars.R2EXPLORER_BUCKETS }}
           R2EXPLORER_DOMAIN: ${{ vars.R2EXPLORER_DOMAIN }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          EXPLORER_OWNER_BUCKETS: ${{ secrets.EXPLORER_OWNER_BUCKETS }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           R2_CATALOGUE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$R2_CATALOGUE_ACCOUNT_ID"
+          test -n "$EXPLORER_OWNER_BUCKETS"
           node packages/github-action/prepareDeploy.js
       - name: Check Explorer OAuth bindings
         working-directory: packages/github-action

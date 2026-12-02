@@ -11,6 +11,10 @@ const R2EXPLORER_BUCKETS = process.env.R2EXPLORER_BUCKETS;
 const R2EXPLORER_CONFIG = process.env.R2EXPLORER_CONFIG;
 const R2EXPLORER_DOMAIN = process.env.R2EXPLORER_DOMAIN;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
+const ownerIds = new Set((process.env.EXPLORER_OWNER_BUCKETS || "").trim().split(",").filter(Boolean));
+if ([...ownerIds].some((id) => !/^[a-f0-9]{24}$/.test(id))) {
+	throw new Error("Invalid owner-only R2 bucket identifiers");
+}
 
 // This repo's own worker/dashboard source, built by `pnpm build` before this
 // script runs. Deploying from here (instead of installing the published
@@ -122,6 +126,7 @@ if (bucketCatalogue) {
 	for (const entry of bucketCatalogue) {
 		if (entry.alias) continue;
 		const suffix = createHash("sha256").update(`${entry.jurisdiction}:${entry.name}`).digest("hex").slice(0, 24);
+		if (!ownerIds.has(suffix)) continue;
 		entry.alias = `OWNER_R2_${suffix}`;
 		wranglerConfig += `
 [[r2_buckets]]
