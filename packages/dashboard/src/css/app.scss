@@ -416,6 +416,11 @@ body.body--dark {
   outline-offset: 2px;
 }
 
+.explorer-workspace .q-btn:focus-visible {
+  outline: 2px solid var(--explorer-focus) !important;
+  outline-offset: 2px;
+}
+
 @media (max-width: 580px) {
   .workspace-header-row.q-toolbar {
     gap: 6px;
